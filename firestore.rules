@@ -1,0 +1,256 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidReferralCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 12 && code.matches('^[A-Z0-9]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'utofkaya@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprint (called on user profile self-edits)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'uid', 'email', 'displayName', 'phone', 'role',
+          'balanceXof', 'affiliateBalanceXof', 'agentFloatXof',
+          'agentCommissionRate', 'agentCommissionBalanceXof',
+          'referralCode', 'referredByUid', 'referredByCode',
+          'firstDepositRewarded', 'totalDepositedXof', 'totalWithdrawnXof',
+          'totalWageredXof', 'totalWonXof', 'totalReferrals',
+          'totalAffiliateEarnedXof', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'phone', 'role', 'playerId',
+          'country', 'currency', 'bonusChoice', 'promoCodeUsed',
+          'acceptedTerms', 'acceptedTermsAt', 'recoveryEmail',
+          'mustChangePassword', 'passwordResetRequested',
+          'passwordResetRequestedAt', 'lastPasswordChangeAt',
+          'lastAdminPasswordResetAt', 'lastPasswordResetBy',
+          'balanceXof', 'affiliateBalanceXof', 'agentFloatXof',
+          'agentCommissionRate', 'agentCommissionBalanceXof',
+          'referralCode', 'referredByUid', 'referredByCode',
+          'firstDepositRewarded', 'totalDepositedXof', 'totalWithdrawnXof',
+          'totalWageredXof', 'totalWonXof', 'totalReferrals',
+          'totalAffiliateEarnedXof', 'createdAt', 'updatedAt'
+        ]) &&
+        (!('playerId' in data) || (data.playerId is string && data.playerId.size() <= 20)) &&
+        (!('country' in data) || (data.country is string && data.country.size() <= 8)) &&
+        (!('currency' in data) || (data.currency is string && data.currency.size() <= 6)) &&
+        (!('bonusChoice' in data) || data.bonusChoice in ['welcome', 'deposit_boost', 'none']) &&
+        (!('promoCodeUsed' in data) || (data.promoCodeUsed is string && data.promoCodeUsed.size() <= 20)) &&
+        (!('acceptedTerms' in data) || data.acceptedTerms is bool) &&
+        (!('acceptedTermsAt' in data) || data.acceptedTermsAt is timestamp) &&
+        (!('recoveryEmail' in data) || (data.recoveryEmail is string && data.recoveryEmail.size() <= 160)) &&
+        (!('mustChangePassword' in data) || data.mustChangePassword is bool) &&
+        (!('passwordResetRequested' in data) || data.passwordResetRequested is bool) &&
+        (!('passwordResetRequestedAt' in data) || data.passwordResetRequestedAt is timestamp) &&
+        (!('lastPasswordChangeAt' in data) || data.lastPasswordChangeAt is timestamp) &&
+        (!('lastAdminPasswordResetAt' in data) || data.lastAdminPasswordResetAt is timestamp) &&
+        (!('lastPasswordResetBy' in data) || (data.lastPasswordResetBy is string && data.lastPasswordResetBy.size() <= 160)) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.phone is string && data.phone.size() <= 24 &&
+        data.role in ['player', 'agent', 'admin'] &&
+        data.balanceXof is number && data.balanceXof >= 0 && data.balanceXof <= 100000000 &&
+        data.affiliateBalanceXof is number && data.affiliateBalanceXof >= 0 && data.affiliateBalanceXof <= 100000000 &&
+        data.agentFloatXof is number && data.agentFloatXof >= 0 && data.agentFloatXof <= 500000000 &&
+        data.agentCommissionRate is number && data.agentCommissionRate >= 0 && data.agentCommissionRate <= 0.15 &&
+        data.agentCommissionBalanceXof is number && data.agentCommissionBalanceXof >= 0 && data.agentCommissionBalanceXof <= 100000000 &&
+        isValidReferralCode(data.referralCode) &&
+        data.referredByUid is string && data.referredByUid.size() <= 128 &&
+        data.referredByCode is string && data.referredByCode.size() <= 16 &&
+        data.firstDepositRewarded is bool &&
+        data.totalDepositedXof is number && data.totalDepositedXof >= 0 && data.totalDepositedXof <= 500000000 &&
+        data.totalWithdrawnXof is number && data.totalWithdrawnXof >= 0 && data.totalWithdrawnXof <= 500000000 &&
+        data.totalWageredXof is number && data.totalWageredXof >= 0 && data.totalWageredXof <= 500000000 &&
+        data.totalWonXof is number && data.totalWonXof >= 0 && data.totalWonXof <= 500000000 &&
+        data.totalReferrals is number && data.totalReferrals >= 0 && data.totalReferrals <= 1000000 &&
+        data.totalAffiliateEarnedXof is number && data.totalAffiliateEarnedXof >= 0 && data.totalAffiliateEarnedXof <= 500000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // /admins/{userId} — Read-only from client (server-managed)
+    // -------------------------------------------------------------------------
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /users/{userId} — Server-authoritative wallet; client may edit only
+    // non-financial display fields (displayName, phone)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if false;
+      allow update: if isVerifiedUser() && isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /referralCodes/{code} — Server-managed lookup map (no client writes)
+    // -------------------------------------------------------------------------
+    match /referralCodes/{code} {
+      allow get: if isSignedIn() && isValidReferralCode(code);
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /agents/{agentUid} — Server-managed directory (no client writes)
+    // -------------------------------------------------------------------------
+    match /agents/{agentUid} {
+      allow get: if isSignedIn() && isValidId(agentUid);
+      allow list: if isSignedIn() && (existing().active == true || isAdmin());
+      allow create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /transactions/{txId} — Server-authoritative ledger (read-only client)
+    // -------------------------------------------------------------------------
+    match /transactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && (
+        existing().userId == request.auth.uid ||
+        existing().agentUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().userId == request.auth.uid ||
+        existing().agentUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /transactionSecrets/{txId} — OTP hashes and verification metadata.
+    // Server-only: covered by the global deny rule; clients can never read/write.
+    // -------------------------------------------------------------------------
+    match /transactionSecrets/{txId} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /referrals/{referralId} — Server-authoritative affiliate graph (read-only)
+    // -------------------------------------------------------------------------
+    match /referrals/{referralId} {
+      allow get: if isSignedIn() && isValidId(referralId) && (
+        existing().referrerUid == request.auth.uid ||
+        existing().referredUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().referrerUid == request.auth.uid ||
+        existing().referredUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /webhookEvents/{eventId} — Persisted verified SasPay webhooks (server-only)
+    // -------------------------------------------------------------------------
+    match /webhookEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /auditLogs/{logId} — Immutable admin/agent audit trail (server-only)
+    // -------------------------------------------------------------------------
+    match /auditLogs/{logId} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /platformSettings/{docId} — Hot-reloadable settings (server-only)
+    // -------------------------------------------------------------------------
+    match /platformSettings/{docId} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /playerIds/{playerId} — Unique player ID registry (server-only)
+    // -------------------------------------------------------------------------
+    match /playerIds/{playerId} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /gameRounds/{roundId} — Server-recorded real-money spins (owner/admin read)
+    // -------------------------------------------------------------------------
+    match /gameRounds/{roundId} {
+      allow get: if isSignedIn() && isValidId(roundId) && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /announcements/{announcementId} — Official platform banners (read-only client)
+    // -------------------------------------------------------------------------
+    match /announcements/{announcementId} {
+      allow get: if isSignedIn() && isValidId(announcementId) && (
+        existing().active == true || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().active == true || isAdmin()
+      );
+      allow create, update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,613 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Administrator privilege marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Verified email address of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin marker was created."
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account, XOF wallet balances, agent float, and affiliate identity.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerId": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Optional unique player login identifier (RF-XXXXXX)."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "role": {
+          "type": "string",
+          "enum": ["player", "agent", "admin"]
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 6
+        },
+        "bonusChoice": {
+          "type": "string",
+          "enum": ["welcome", "deposit_boost", "none"]
+        },
+        "promoCodeUsed": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "acceptedTerms": {
+          "type": "boolean"
+        },
+        "recoveryEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "mustChangePassword": {
+          "type": "boolean"
+        },
+        "passwordResetRequested": {
+          "type": "boolean"
+        },
+        "balanceXof": {
+          "type": "number"
+        },
+        "affiliateBalanceXof": {
+          "type": "number"
+        },
+        "agentFloatXof": {
+          "type": "number"
+        },
+        "agentCommissionRate": {
+          "type": "number"
+        },
+        "agentCommissionBalanceXof": {
+          "type": "number"
+        },
+        "referralCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "referredByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "referredByCode": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "firstDepositRewarded": {
+          "type": "boolean"
+        },
+        "totalDepositedXof": {
+          "type": "number"
+        },
+        "totalWithdrawnXof": {
+          "type": "number"
+        },
+        "totalWageredXof": {
+          "type": "number"
+        },
+        "totalWonXof": {
+          "type": "number"
+        },
+        "totalReferrals": {
+          "type": "number"
+        },
+        "totalAffiliateEarnedXof": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "phone",
+        "role",
+        "balanceXof",
+        "affiliateBalanceXof",
+        "agentFloatXof",
+        "agentCommissionRate",
+        "agentCommissionBalanceXof",
+        "referralCode",
+        "referredByUid",
+        "referredByCode",
+        "firstDepositRewarded",
+        "totalDepositedXof",
+        "totalWithdrawnXof",
+        "totalWageredXof",
+        "totalWonXof",
+        "totalReferrals",
+        "totalAffiliateEarnedXof",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReferralCode": {
+      "title": "ReferralCode",
+      "description": "Public lookup entry mapping an uppercase referral code to its owner UID without exposing PII.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "ownerUid", "ownerLabel", "createdAt"]
+    },
+    "AgentListing": {
+      "title": "AgentListing",
+      "description": "Active cash-in / cash-out agent directory entry without private email PII.",
+      "type": "object",
+      "properties": {
+        "agentUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "zone": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "networks": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "commissionPercent": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "agentUid",
+        "displayName",
+        "zone",
+        "networks",
+        "commissionPercent",
+        "active",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Ledger entry for SasPay deposits/withdrawals, agent cash-in/out with OTP, affiliate rewards, and game bonuses.",
+      "type": "object",
+      "properties": {
+        "txId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "deposit_saspay",
+            "withdraw_saspay",
+            "deposit_agent",
+            "withdraw_agent",
+            "affiliate_bonus",
+            "affiliate_commission",
+            "affiliate_transfer",
+            "welcome_bonus",
+            "agent_commission",
+            "agent_float_topup"
+          ]
+        },
+        "amountXof": {
+          "type": "number"
+        },
+        "feeXof": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["XOF"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "awaiting_otp", "completed", "failed", "cancelled"]
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["saspay", "agent", "system"]
+        },
+        "network": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "agentUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "otpCode": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "providerRef": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "requiresAdminApproval": {
+          "type": "boolean",
+          "description": "True when a high-value payout is held for manual administrator approval."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "sandbox": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "txId",
+        "userId",
+        "userLabel",
+        "type",
+        "amountXof",
+        "feeXof",
+        "currency",
+        "status",
+        "provider",
+        "network",
+        "country",
+        "phone",
+        "agentUid",
+        "otpCode",
+        "providerRef",
+        "note",
+        "sandbox",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Tracks a referral relationship between a referrer and a referred player without leaking private PII.",
+      "type": "object",
+      "properties": {
+        "referralId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referrerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referredUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referredLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "codeUsed": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "qualified": {
+          "type": "boolean"
+        },
+        "firstDepositXof": {
+          "type": "number"
+        },
+        "bonusPaidXof": {
+          "type": "number"
+        },
+        "commissionEarnedXof": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "referralId",
+        "referrerUid",
+        "referredUid",
+        "referredLabel",
+        "codeUsed",
+        "qualified",
+        "firstDepositXof",
+        "bonusPaidXof",
+        "commissionEarnedXof",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TransactionSecret": {
+      "title": "TransactionSecret",
+      "description": "Server-only hashed OTP and verification metadata for agent cash-out transactions.",
+      "type": "object",
+      "properties": {
+        "otpHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["otpHash", "createdAt"]
+    },
+    "WebhookEvent": {
+      "title": "WebhookEvent",
+      "description": "Server-only verified SasPay webhook event log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "event": { "type": "string", "maxLength": 64 },
+        "reference": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "maxLength": 40 },
+        "receivedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "event", "reference", "status", "receivedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Server-only immutable audit log of sensitive administrator and agent actions.",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "maxLength": 128 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorRole": { "type": "string", "enum": ["admin", "agent", "system"] },
+        "action": { "type": "string", "maxLength": 80 },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "actorUid", "actorRole", "action", "details", "createdAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Server-only hot-reloadable limits, affiliate rules, and emergency kill-switch.",
+      "type": "object",
+      "properties": {
+        "realMoneyEnabled": { "type": "boolean" },
+        "minDepositXof": { "type": "number" },
+        "maxDepositXof": { "type": "number" },
+        "dailyDepositLimitXof": { "type": "number" },
+        "minWithdrawXof": { "type": "number" },
+        "maxWithdrawXof": { "type": "number" },
+        "dailyWithdrawLimitXof": { "type": "number" },
+        "manualApprovalThresholdXof": { "type": "number" },
+        "minBetXof": { "type": "number" },
+        "maxBetXof": { "type": "number" },
+        "agentCommissionPercent": { "type": "number" },
+        "referralSponsorBonusXof": { "type": "number" },
+        "referralFriendBonusXof": { "type": "number" },
+        "referralDepositCommissionPercent": { "type": "number" }
+      },
+      "required": ["realMoneyEnabled"]
+    },
+    "PlayerIdRegistry": {
+      "title": "PlayerIdRegistry",
+      "description": "Server-only registry guaranteeing uniqueness of RF-XXXXXX player identifiers.",
+      "type": "object",
+      "properties": {
+        "playerId": { "type": "string", "maxLength": 20 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["playerId", "uid", "createdAt"]
+    },
+    "GameRound": {
+      "title": "GameRound",
+      "description": "Server-recorded real-money wheel spin outcome readable only by owner or administrator.",
+      "type": "object",
+      "properties": {
+        "roundId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "mode": { "type": "string" },
+        "bets": { "type": "array", "items": { "type": "number" } },
+        "totalBetXof": { "type": "number" },
+        "targetSlot": { "type": "number" },
+        "symbolId": { "type": "number" },
+        "multiplier": { "type": "number" },
+        "gainXof": { "type": "number" },
+        "netXof": { "type": "number" },
+        "balanceAfterXof": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roundId", "userId", "mode", "totalBetXof", "targetSlot", "symbolId", "gainXof", "balanceAfterXof", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official platform announcement or alert banner managed by administrators and shown to players or agents.",
+      "type": "object",
+      "properties": {
+        "announcementId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "level": {
+          "type": "string",
+          "enum": ["info", "promo", "warning"]
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["all", "players", "agents"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["announcementId", "title", "message", "level", "audience", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Administrator privilege docs keyed by UID."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account, balances, agent float, and affiliate stats."
+    },
+    "/referralCodes/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCode" },
+      "description": "Public-to-signed-in lookup map resolving referral codes to owner UIDs."
+    },
+    "/agents/{agentUid}": {
+      "schema": { "$ref": "#/entities/AgentListing" },
+      "description": "Directory of authorized cash-in/out agents visible to signed-in users."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Financial ledger for SasPay deposits/withdrawals, agent cash-in/out, and affiliate rewards."
+    },
+    "/transactionSecrets/{txId}": {
+      "schema": { "$ref": "#/entities/TransactionSecret" },
+      "description": "Server-only hashed OTP secrets."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Affiliate relationship tracking records queried by referrer or referred UID."
+    },
+    "/webhookEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/WebhookEvent" },
+      "description": "Server-only persisted SasPay webhook history."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Server-only immutable audit logs."
+    },
+    "/platformSettings/{docId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Server-only hot-reloadable configuration."
+    },
+    "/playerIds/{playerId}": {
+      "schema": { "$ref": "#/entities/PlayerIdRegistry" },
+      "description": "Server-only unique player ID lookup table."
+    },
+    "/gameRounds/{roundId}": {
+      "schema": { "$ref": "#/entities/GameRound" },
+      "description": "Server-recorded real-money wheel spins readable by owner or admin."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Administrator-managed platform banners for players and agents."
+    }
+  }
+}
